@@ -388,12 +388,13 @@ function blockedNickname(name){const n=String(name||'').toLowerCase().replace(/[
 function verifyStoredIdentity(){
  if(identityVerified||!me||!auth?.currentUser)return;
  const id=pid(me);
- if(deletedPlayerIds.has(id)){delete P[id];identityVerified=true;lsSave();if(['menu','rank','prof','adm','champ'].includes(view))render();return}
+ if(deletedPlayerIds.has(id)){delete P[id];identityVerified=true;lsSave();if(['menu','rank','prof','adm','champ'].includes(view))render();duelAutoJoinFromQR();return}
  P[id]=P[id]||{name:me,s:{},wins:0,plays:0,pts:0,t:0,xp:0};
  if(!P[id].ownerUid)P[id].ownerUid=auth.currentUser.uid;
  identityVerified=true;
  lsSave();
  if(['menu','rank','prof','adm','champ'].includes(view))render();
+ duelAutoJoinFromQR();
 }
 
 
@@ -711,7 +712,7 @@ function duelCopyInvite(){if(!dq)return;const url=duelInviteUrl(dq.code);if(navi
 let duelQRJoinAttempted='';
 function duelAutoJoinFromQR(){
  const code=new URLSearchParams(location.search).get('duel');
- if(!code||!/^\d{4}$/.test(code)||!me||!db||dq||duelQRJoinAttempted===code)return;
+ if(!code||!/^\d{4}$/.test(code)||!me||!identityVerified||!db||dq||duelQRJoinAttempted===code)return;
  duelQRJoinAttempted=code;
  go('duel');
  setTimeout(()=>{if(!dq&&$('#dc')){$('#dc').value=code;duelJoin()}},350);
