@@ -124,6 +124,7 @@ input[type=file]{font-size:12px;padding:8px}
 <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
 <script>
 const G=[{id:'roulette',n:'ROYAL ROULETTE',ic:'🎡'},{id:'slot',n:'GOLDEN JACKPOT',ic:'🎰'},{id:'bj',n:'BLACKJACK 21',ic:'🃏'},{id:'dice',n:'DICE DUEL',ic:'🎲'},{id:'hl',n:'HIGH & LOW',ic:'⬆️'},{id:'poker',n:'ROYAL POKER',ic:'♠️'}];
@@ -340,6 +341,7 @@ async function login(){
   await persistPlayer(id);
   try{localStorage.setItem('trc_me',v)}catch(e){}
   render();
+  duelAutoJoinFromQR();
  }catch(e){
   me='';identityVerified=false;
   try{localStorage.removeItem('trc_me')}catch(x){}
@@ -705,6 +707,16 @@ async function duelNew(game){
   alert('방 만들기 실패: '+(e&&e.message?e.message:String(e)));
  }
 }
+function duelInviteUrl(code){return location.origin+location.pathname+'?duel='+encodeURIComponent(code)}
+function duelCopyInvite(){if(!dq)return;const url=duelInviteUrl(dq.code);if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(()=>alert('초대 링크를 복사했어요!')).catch(()=>prompt('이 링크를 복사해 친구에게 보내세요.',url));else prompt('이 링크를 복사해 친구에게 보내세요.',url)}
+let duelQRJoinAttempted='';
+function duelAutoJoinFromQR(){
+ const code=new URLSearchParams(location.search).get('duel');
+ if(!code||!/^\d{4}$/.test(code)||!me||!db||dq||duelQRJoinAttempted===code)return;
+ duelQRJoinAttempted=code;
+ go('duel');
+ setTimeout(()=>{if(!dq&&$('#dc')){$('#dc').value=code;duelJoin()}},350);
+}
 async function duelJoin(){
  if(accountBlocked())return;
  if(!db)return alert('Firebase 온라인 연결이 필요해요.');
@@ -846,7 +858,9 @@ function vDuel(){
  const rows=r.rows.map((x,i)=>'<div class=rw><span class=rk>R'+(i+1)+'</span><span class=nm>'+f(x[0])+' vs '+f(x[1])+'</span><b>'+(x[2]>0?'✅':x[2]<0?'❌':'➖')+'</b></div>').join('');
  const waitText=!ready?(!on?'상대가 참가할 때까지 기다리는 중…':'양쪽 플레이어의 베팅이 확정되면 경기가 시작됩니다.'):a.length===r.n?'상대를 기다리는 중…':'';
  const action=!r.done&&ready&&a.length===r.n?(dq.hand?bjUI():'<button class=btn onclick="duelRoll()">'+dg().ic+' GO!</button>'):'';
+ const invite=duelInviteUrl(dq.code);
  A.innerHTML=bar()+'<div class="card c"><div class=sub>'+dg().ic+' '+dg().n+' · ROOM CODE</div><div class=big>'+dq.code+'</div>'+
+  (dq.role==='h'&&!on?'<div class=champTop><div class=sub>SCAN TO JOIN</div><div id=duelQR style="display:flex;justify-content:center;background:#fff;padding:12px;border-radius:12px;margin:8px auto;max-width:244px;min-height:220px;align-items:center"><img alt="친구 초대 QR 코드" width="220" height="220" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data='+encodeURIComponent(invite)+'"></div><div class=mut>친구가 휴대폰 카메라로 QR을 찍으면 이 방에 자동 참가해요.</div><button class="btn alt" onclick="duelCopyInvite()">초대 링크 복사</button></div>':'')+
   '<div class=mut>'+esc(me)+' ⚔️ '+(on?esc(dq.opp.name):'상대 대기 중…')+' · 시리즈 '+dq.sw.w+':'+dq.sw.l+'</div>'+
   '<div class=mut>내 베팅 '+(Number(dq.mine.stake)||0)+'개'+(on?' · 상대 베팅 '+(Number(dq.opp.stake)||0)+'개':'')+'</div>'+
   '<div class=mut>🎟 보유 티켓 '+(duelWalletInfo?Number(duelWalletInfo.tickets)+'/3':'확인 중')+' · '+duelWalletLabel()+'</div>'+
@@ -885,6 +899,7 @@ render();
     db=firebase.firestore();
     authReady=true;
     try{db.settings({ignoreUndefinedProperties:true})}catch(e){}
+    setTimeout(duelAutoJoinFromQR,500);
     db.doc('meta/season').onSnapshot(s=>{
       firebaseError='';
       if(s.exists) M=s.data();
