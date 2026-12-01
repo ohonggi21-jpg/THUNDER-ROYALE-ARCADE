@@ -590,9 +590,9 @@ GM.roulette=()=>{g={b:null,busy:0};$('#S').innerHTML=`<div class=wheel id=wh>?</
 function rb(k){if(g.busy)return;g.b=k;document.querySelectorAll('.opt').forEach(o=>o.classList.toggle('on',o.dataset.k==k));$('#rn').classList.toggle('hid',k!='num')}
 function rSpin(){if(g.busy)return;const k=g.b;let n=null;if(!k){$('#m').textContent='먼저 베팅을 선택하세요';return}
 if(k=='num'){n=parseInt($('#rn').value);if(!(n>=0&&n<=36)){$('#m').textContent='0–36 사이 숫자를 입력하세요';return}}
-g.busy=1;const r=Math.floor(Math.random()*37);let i=0;
+g.busy=1;$('#wh').classList.add('arena-wheel-active');const r=Math.floor(Math.random()*37);let i=0;
 const step=()=>{const v=i<22?Math.floor(Math.random()*37):r,w=$('#wh');w.textContent=v;w.className='wheel '+col(v);bp(300+i*18,.04);
-if(i++<22)setTimeout(step,45+i*i*.6);else{const c=col(r),win=k=='red'?c=='r':k=='black'?c=='b':k=='odd'?r>0&&r%2==1:k=='even'?r>0&&r%2==0:r==n;
+if(i++<22)setTimeout(step,45+i*i*.6);else{w.classList.remove('arena-wheel-active');const c=col(r),win=k=='red'?c=='r':k=='black'?c=='b':k=='odd'?r>0&&r%2==1:k=='even'?r>0&&r%2==0:r==n;
 finish(win?(k=='num'?100:50):0,win,win?`${r} 적중! 🎉`:`결과는 ${r} — 다음 기회에!`)}};step()}
 /* ---- slot ---- */
 const SY=['7️⃣','💎','👑','🔔','⭐'];
@@ -604,9 +604,9 @@ if(i==2){clearInterval(t);const s=new Set(f).size;let sc=20,m='모두 다른 그
 /* ---- dice ---- */
 const DF='⚀⚁⚂⚃⚄⚅',rd=()=>1+Math.floor(Math.random()*6);
 GM.dice=()=>{g={busy:0};$('#S').innerHTML=`<div class=dz><div><div class=sub>YOU</div><div class=die id=dy>🎲🎲</div></div><div><div class=sub>HOUSE</div><div class=die id=dh>🎲🎲</div></div></div><button class=btn onclick="dRoll()">ROLL</button><p class=mut id=m>승리 80 · 더블 승리 100 · 무승부 50</p>`};
-function dRoll(){if(g.busy)return;g.busy=1;let i=0;const y=[rd(),rd()],h=[rd(),rd()];
+function dRoll(){if(g.busy)return;g.busy=1;$('#dy').classList.add('arena-dice-active');$('#dh').classList.add('arena-dice-active');let i=0;const y=[rd(),rd()],h=[rd(),rd()];
 const t=setInterval(()=>{const f=i<12;$('#dy').textContent=(f?DF[rd()-1]+DF[rd()-1]:DF[y[0]-1]+DF[y[1]-1]);$('#dh').textContent=(f?DF[rd()-1]+DF[rd()-1]:DF[h[0]-1]+DF[h[1]-1]);bp(200+i*30,.04,'square');
-if(i++>=12){clearInterval(t);const a=y[0]+y[1],b=h[0]+h[1],dbl=y[0]==y[1];$('#m').textContent=`${a} vs ${b}`;
+if(i++>=12){clearInterval(t);$('#dy').classList.remove('arena-dice-active');$('#dh').classList.remove('arena-dice-active');const a=y[0]+y[1],b=h[0]+h[1],dbl=y[0]==y[1];$('#m').textContent=`${a} vs ${b}`;
 if(a>b){if(dbl)$('#dy').classList.add('glow');finish(dbl?100:80,1,dbl?'✨ DOUBLE VICTORY!':'승리!')}else if(a==b)finish(50,0,'무승부');else finish(20,0,'하우스 승리')}},90)}
 /* ---- blackjack ---- */
 const bv=h=>{let s=0,a=0;h.forEach(c=>{if(c.r==14){s+=11;a++}else s+=c.r>10?10:c.r});while(s>21&&a){s-=10;a--}return s};
@@ -619,8 +619,8 @@ if(h>21||p>h)finish(80,1,h>21?'딜러 버스트! 승리':'승리!');else if(p==h
 /* ---- high & low ---- */
 GM.hl=()=>{g={d:deck(),n:0};g.c=g.d.pop();hlD()};
 function hlD(m){$('#S').innerHTML=`<div class=sub>STREAK ${g.n}/5 · 점수 ${g.n*20}</div><div class=hand>${cd(g.c)}<span class="cd back">?</span></div><div class=mut>${m||'다음 카드는 더 높을까, 낮을까? (A가 최고)'}</div><div class=two><button class=btn onclick="hl(1)">▲ HIGH</button><button class="btn alt" style="color:#f6dc8a;border-color:#f6dc8a" onclick="hl(0)">▼ LOW</button></div>`}
-function hl(up){const n=g.d.pop(),o=g.c;if(n.r==o.r){g.c=n;bp(300,.1);return hlD(`같은 숫자! 무승부 — 연속 횟수 제외 (${L(n.r)})`)}
-const ok=up?n.r>o.r:n.r<o.r;if(ok){g.n++;g.c=n;bp(600+g.n*100,.12);if(g.n>=5)hlE(o,n,1,'5연속 성공! PERFECT 🎉');else hlD(`정답! ${L(o.r)} → ${L(n.r)}`)}else hlE(o,n,g.n>0,`${g.n}연속에서 종료 (${L(o.r)} → ${L(n.r)})`)}
+function hl(up){const n=g.d.pop(),o=g.c;if(n.r==o.r){g.c=n;bp(300,.1);arenaTone('impact');return hlD(`같은 숫자! 무승부 — 연속 횟수 제외 (${L(n.r)})`)}
+const ok=up?n.r>o.r:n.r<o.r;if(ok){g.n++;g.c=n;bp(600+g.n*100,.12);arenaTone('win');if(g.n>=5)hlE(o,n,1,'5연속 성공! PERFECT 🎉');else hlD(`정답! ${L(o.r)} → ${L(n.r)}`)}else hlE(o,n,g.n>0,`${g.n}연속에서 종료 (${L(o.r)} → ${L(n.r)})`)}
 function hlE(o,n,w,m){$('#S').innerHTML=`<div class=sub>STREAK ${g.n}/5</div><div class=hand>${cd(o)}${cd(n)}</div>`;finish(g.n*20,w,m)}
 /* ---- poker ---- */
 const PN=['하이카드','원페어','투페어','트리플','스트레이트','플러시','풀하우스','포카드','스트레이트 플러시','로열 플러시'],PS=[20,30,45,60,75,80,85,90,95,100];
