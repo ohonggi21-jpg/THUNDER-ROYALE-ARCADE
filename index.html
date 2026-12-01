@@ -135,6 +135,10 @@ h2{color:var(--arena-b);text-shadow:0 0 15px color-mix(in srgb,var(--arena-b) 35
 .card{position:relative;overflow:hidden;background:linear-gradient(145deg,color-mix(in srgb,var(--cd) 94%,#192448),var(--cd));border-color:color-mix(in srgb,var(--arena-a) 26%,var(--ln));box-shadow:0 10px 28px #0002,inset 0 1px #ffffff10}
 .card:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(110deg,transparent 20%,#ffffff08 48%,transparent 70%);transform:translateX(-130%);animation:arenaSheen 7s ease-in-out infinite}
 .menuGrid{gap:12px}
+.gc{position:relative;overflow:hidden;border-color:color-mix(in srgb,var(--arena-a) 40%,var(--ln));box-shadow:0 7px 18px #0003,inset 0 1px #ffffff19;transition:transform .18s,box-shadow .18s}
+.gc:hover{transform:translateY(-4px) scale(1.025);box-shadow:0 12px 24px var(--arena-glow)}
+.gc span{filter:drop-shadow(0 0 9px #fff8);transition:transform .25s}
+.gc:hover span{transform:scale(1.18) rotate(-5deg)}
 .menuTile{position:relative;overflow:hidden;isolation:isolate;min-height:120px;border-color:#b9944b88;box-shadow:0 8px 18px #0003,inset 0 1px #ffffff55;transition:transform .2s,box-shadow .2s,border-color .2s}
 .menuTile:before{content:"";position:absolute;z-index:-1;inset:-2px;background:linear-gradient(115deg,transparent 10%,#ffffff44 35%,transparent 52%);transform:translateX(-120%);transition:transform .65s}
 .menuTile:hover{transform:translateY(-5px) scale(1.015);box-shadow:0 14px 30px #0005,0 0 22px #ffd45a25;border-color:#ffd45a}
@@ -193,6 +197,10 @@ body[data-arena-game="menu"],body[data-arena-game="duel"],body[data-arena-game="
 .arena-round-row{animation:arenaRow .5s ease-out}
 .arena-confetti{position:fixed;z-index:9998;top:-14px;width:8px;height:16px;pointer-events:none;animation:arenaConfetti 1.8s cubic-bezier(.2,.7,.4,1) forwards}
 @keyframes arenaOrbit{to{transform:rotate(360deg)}}
+@keyframes arenaDice{50%{transform:translateY(-9px) rotate(9deg) scale(1.08)}}
+@keyframes arenaWheelSpin{to{transform:rotate(360deg)}}
+.wheel.arena-wheel-active{animation:arenaWheelSpin .28s linear infinite}
+.die.arena-dice-active{animation:arenaDice .12s linear infinite}
 @keyframes arenaTitle{to{filter:brightness(1.35);transform:scale(1.025)}}
 @keyframes arenaSheen{0%,55%{transform:translateX(-130%)}78%,100%{transform:translateX(130%)}}
 @keyframes arenaFeltSweep{0%,60%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
@@ -513,7 +521,7 @@ function arenaFinish(score,win,msg){
 function vGame(){
  const x=G.find(a=>a.id==gid);arenaSetTheme(gid);
  A.innerHTML=bar()+'<div class="card arena-stage"><div class=sub>⚡ '+(mode==='tour'?'TOURNAMENT '+(tour.i+1)+'/6':mode==='prac'?'PRACTICE MODE':'MAIN EVENT')+' · LIVE ARENA</div><h2>'+x.ic+' '+x.n+'</h2><div class=felt id=S></div><div class=sub style="text-align:center;margin-top:10px;letter-spacing:2px">⚡ FEEL THE THUNDER · PLAY TO WIN ⚡</div></div>';
- GM[gid]();arenaIntro(gid);
+ arenaIntro(gid);GM[gid]();
 }
 async function save(sc,win){if(accountBlocked())return;const id=pid(me);let p=P[id]||{name:me,s:{},wins:0,plays:0,pts:0,t:0,xp:0};p={...p,s:{...p.s}};const old=total(p);ensureDaily(p);
 p.s[gid]=Math.max(p.s[gid]||0,sc);p.plays++;p.pts+=sc;p.xp=(p.xp||0)+10;p.daily.solo++;if(!p.daily.games.includes(gid))p.daily.games.push(gid);p.log=[...(p.log||[]),{at:Date.now(),game:gid,score:sc,win:!!win,mode}].slice(-50);if(win)p.wins++;if(total(p)>old||!p.t)p.t=Date.now();checkAchievements(p);P[id]=p;try{await persistPlayer(id)}catch(e){console.error('[GAME SAVE]',e);alert('게임 결과 저장 실패: '+(e&&e.message?e.message:String(e))) }}
@@ -689,7 +697,7 @@ const locP=()=>LD.r[0].length<=LD.r[1].length?0:1;
 function locGo(k){const a=$('#n1'),b=$('#n2');let n=LD&&LD.n;if(a&&b){const x=a.value.trim(),y=b.value.trim();if(!x||!y||x.toLowerCase()==y.toLowerCase()){$('#lm').textContent='서로 다른 닉네임 2개를 입력하세요';return}n=[x,y]}
 LD={n,game:k,r:[[],[]],sw:(LD&&LD.sw)||[0,0],hand:null,fin:0};vLoc()}
 function locRoll(){if(LD.game=='slot')return slotModal(locSub);if(LD.game=='bj'){const d=deck();LD.hand={d,p:[d.pop(),d.pop()]};return bv(LD.hand.p)==21?locBjS():vLoc()}locSub(DG[LD.game].roll())}
-function locSub(v){LD.r[locP()].push(v);bp(500,.08,'square');arenaSetTheme(LD.game);arenaHit('PLAYER '+(locP()===0?'1':'2')+' LOCKED IN');vLoc()}
+function locSub(v){LD.r[locP()].push(v);bp(500,.08,'square');arenaSetTheme(LD.game);vLoc();arenaHit('PLAYER '+(locP()===0?'1':'2')+' LOCKED IN')}
 function locBjH(){const h=LD.hand;h.p.push(h.d.pop());bp(520,.06);bv(h.p)>21?locBjS():vLoc()}
 function locBjS(){const h=LD.hand,v=bv(h.p);LD.hand=null;locSub(v>21?0:(v==21&&h.p.length==2?22:v))}
 function locQuit(){LD=null;go('menu')}
@@ -702,7 +710,7 @@ const D=DG[LD.game],R=LD.r,n=Math.min(R[0].length,R[1].length),w=[0,0];let rows=
 for(let i=0;i<n;i++){const c=cmp(D.sc(R[0][i]),D.sc(R[1][i]));if(c>0)w[0]++;if(c<0)w[1]++;rows+=`<div class=rw><span class=rk>R${i+1}</span><span class=nm>${D.show(R[0][i])} vs ${D.show(R[1][i])}</span><b>${c>0?'◀':c<0?'▶':'➖'}</b></div>`}
 const done=w[0]>=3||w[1]>=3||n>=5,p=locP();let body;
 if(done){const k=w[0]>w[1]?0:w[1]>w[0]?1:-1;body=`<div class=huge>${k<0?'DRAW':'WIN'}</div><div class=big>${k<0?'무승부':esc(LD.n[k])+' 승리'}</div><div class=sub>챔피언십 점수 변화 없음 · 친선 경기 기록만 저장</div><div class=sub>다음 게임을 골라 계속 대결할 수 있어요.</div>${gpick('locGo')}<button class=btn alt onclick="go('champ')">🏆 통합 랭킹 확인</button>`;
-if(!LD.fin){LD.fin=1;if(k>=0)LD.sw[k]++;recordLocalMatch(LD.n,k).then(()=>{if(view==='loc'&&LD&&LD.fin)vLoc()});fan(k>=0);fx(k>=0?100:0,k>=0)}}
+if(!LD.fin){LD.fin=1;if(k>=0)LD.sw[k]++;recordLocalMatch(LD.n,k).then(()=>{if(view==='loc'&&LD&&LD.fin)vLoc()});fan(k>=0);fx(k>=0?100:0,k>=0);arenaFinish(k>=0?100:50,k>=0,k<0?'MATCH DRAW':LD.n[k]+' WINS!')}}
 else body=`<div class=big>${esc(LD.n[p])} 차례</div><div class=mut>LOCAL DUEL · 대회 점수와 무관한 친선 경기</div>`+(LD.hand?`<div class=hand>${LD.hand.p.map(c=>cd(c)).join('')}</div><div class=sub>${bv(LD.hand.p)}</div><div class=two><button class=btn onclick="locBjH()">HIT</button><button class=btn onclick="locBjS()">STAND</button></div>`:`<button class=btn onclick="locRoll()">${D.ic} GO!</button>`);
 A.innerHTML=hd+`<div class="card c arena-stage"><div class=arena-eyebrow>LOCAL MAIN EVENT · ROUND ${n+1}</div><div class=sub>${D.ic} ${D.n}</div><div class=big>${esc(LD.n[0])} ${w[0]} : ${w[1]} ${esc(LD.n[1])}</div><div class=mut>시리즈 ${LD.sw[0]} : ${LD.sw[1]}</div><div class=felt>${rows}${body}</div></div>`}
 function vTv(){A.innerHTML=`<div class=bar><button class=lk onclick="go('menu')">← MENU</button><span>📺 LIVE</span></div><div class=hero><h1 style="font-size:36px">THUNDER ROYALE</h1><div class=casino style="font-size:16px">ROYAL CHAMPIONSHIP · SEASON ${M.n}</div></div>`+champBoard(10)+hof()}
@@ -987,7 +995,7 @@ function vDuel(){arenaSetTheme(dq?dq.game:'duel');
   if(!dq.fin){
    dq.fin=1;
    if(points>0)dq.sw.w++;else if(points<0)dq.sw.l++;
-   fan(points>0);fx(points>0?100:0,points>0);
+   fan(points>0);fx(points>0?100:0,points>0);arenaFinish(points>0?100:20,points>0,points>0?'OPPONENT FORFEIT · YOU WIN':'MATCH FORFEIT');
   }
   const winner=points>0;
   A.innerHTML=bar()+'<div class="card c arena-stage"><div class=arena-eyebrow>⚔️ ONLINE MAIN EVENT · ROOM '+dq.code+'</div>'+
@@ -1003,7 +1011,7 @@ function vDuel(){arenaSetTheme(dq?dq.game:'duel');
   const res=r.w>r.l?1:r.w<r.l?-1:0;
   if(!dq.fin){
    dq.fin=1;if(res>0)dq.sw.w++;if(res<0)dq.sw.l++;
-   fan(res>0);fx(res>0?100:0,res>0);
+   fan(res>0);fx(res>0?100:0,res>0);arenaFinish(res>0?100:res<0?20:50,res>0,res>0?'ONLINE MATCH VICTORY':res<0?'ONLINE MATCH DEFEAT':'MATCH DRAW');
    if(dq.role==='h')duelCommitResult(res>0?'h':res<0?'g':'draw');
   }
   if(!settlement&&dq.role==='h'&&!dq.settling&&!dq.settleError)duelCommitResult(res>0?'h':res<0?'g':'draw');
