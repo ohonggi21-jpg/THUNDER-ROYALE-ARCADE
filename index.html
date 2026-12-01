@@ -695,7 +695,7 @@ let LD=null;
 const gpick=f=>`<div class=grid>${Object.entries(DG).map(([k,x])=>`<button class=gc onclick="${f}('${k}')"><span>${x.ic}</span>${x.n}</button>`).join('')}</div>`;
 const locP=()=>LD.r[0].length<=LD.r[1].length?0:1;
 function locGo(k){const a=$('#n1'),b=$('#n2');let n=LD&&LD.n;if(a&&b){const x=a.value.trim(),y=b.value.trim();if(!x||!y||x.toLowerCase()==y.toLowerCase()){$('#lm').textContent='서로 다른 닉네임 2개를 입력하세요';return}n=[x,y]}
-LD={n,game:k,r:[[],[]],sw:(LD&&LD.sw)||[0,0],hand:null,fin:0};vLoc()}
+LD={n,game:k,r:[[],[]],sw:(LD&&LD.sw)||[0,0],hand:null,fin:0};vLoc();arenaIntro(k)}
 function locRoll(){if(LD.game=='slot')return slotModal(locSub);if(LD.game=='bj'){const d=deck();LD.hand={d,p:[d.pop(),d.pop()]};return bv(LD.hand.p)==21?locBjS():vLoc()}locSub(DG[LD.game].roll())}
 function locSub(v){LD.r[locP()].push(v);bp(500,.08,'square');arenaSetTheme(LD.game);vLoc();arenaHit('PLAYER '+(locP()===0?'1':'2')+' LOCKED IN')}
 function locBjH(){const h=LD.hand;h.p.push(h.d.pop());bp(520,.06);bv(h.p)>21?locBjS():vLoc()}
@@ -879,7 +879,7 @@ async function duelNew(game){
   const r=await cloudflareDuelCall('create',{code,game,stake,playerId:pid(me),name:me});
   duelWalletInfo=r.wallet;duelUiError='';
   dq={code,role:'h',game,mid:0,sw:{w:0,l:0},mine,opp:null};
-  dsub();vDuel();
+  dsub();vDuel();arenaIntro(game);
  }catch(e){
   if(claimed)await db.runTransaction(async tx=>{
    const hs=await tx.get(hostRef);
@@ -935,7 +935,7 @@ async function duelJoin(){
    throw e;
   }
   dq={code,role:'g',game,mid:0,sw:{w:0,l:0},mine,opp:host};
-  dsub();vDuel();
+  dsub();vDuel();arenaIntro(game);
  }catch(e){alert('참가 실패: '+(e&&e.message?e.message:String(e)))}
 }
 async function duelRoll(){
